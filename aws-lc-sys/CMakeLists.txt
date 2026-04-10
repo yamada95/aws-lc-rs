@@ -22,6 +22,16 @@ if(NOT EXISTS "${AWS_LC_RUST_SOURCE_DIR}/aws-lc/CMakeLists.txt")
 message(WARNING "###### WARNING: MISSING GIT SUBMODULE ###### Did you initialize the repo's git submodules? CMakeLists.txt not found.\n -- run 'git submodule update --init --recursive' to initialize.")
 endif()
 
+if(WIN32)
+    string(TOLOWER "${CMAKE_SYSTEM_PROCESSOR}" AWS_LC_RUST_SYSTEM_PROCESSOR_LOWER)
+    if(AWS_LC_RUST_SYSTEM_PROCESSOR_LOWER MATCHES "x86_64|amd64|x86|i386|i686")
+        # Avoid aws-lc static initializer on Windows x86/x64 so callers can
+        # sanitize OPENSSL_ia32cap before the first CRYPTO_library_init call.
+        # Invalid OPENSSL_ia32cap values can otherwise abort the process.
+        target_compile_definitions(crypto PRIVATE BORINGSSL_NO_STATIC_INITIALIZER)
+    endif()
+endif()
+
 if (BUILD_LIBSSL)
     add_definitions(-DAWS_LC_RUST_INCLUDE_SSL)
 endif()
