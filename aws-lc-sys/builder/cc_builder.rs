@@ -398,6 +398,16 @@ impl CcBuilder {
         if target_os() == "windows" {
             build_options.push(BuildOption::define("WIN32_LEAN_AND_MEAN", ""));
             build_options.push(BuildOption::define("NOMINMAX", ""));
+
+            if matches!(target_arch().as_str(), "x86" | "x86_64") {
+                // Avoid aws-lc static initializer on Windows x86/x64 so callers can
+                // sanitize OPENSSL_ia32cap before the first CRYPTO_library_init call.
+                // Invalid OPENSSL_ia32cap values can otherwise abort the process.
+                build_options.push(BuildOption::define(
+                    "BORINGSSL_NO_STATIC_INITIALIZER",
+                    "1",
+                ));
+            }
         }
 
         if is_like_msvc {
